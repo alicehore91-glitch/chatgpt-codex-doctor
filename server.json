@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.alicehore91-glitch/chatgpt-codex-doctor",
+  "title": "ChatGPT & Codex Doctor · 遇见明天 AI / Meet Tomorrow AI",
+  "description": "Read-only network checks, offline error diagnosis and tier guidance in English and Chinese.",
+  "version": "0.1.0",
+  "websiteUrl": "https://meettomorrowai.com",
+  "packages": [{
+    "registryType": "npm",
+    "identifier": "chatgpt-codex-doctor",
+    "version": "0.1.0",
+    "transport": { "type": "stdio" },
+    "packageArguments": [{ "type": "positional", "value": "mcp" }]
+  }]
+}

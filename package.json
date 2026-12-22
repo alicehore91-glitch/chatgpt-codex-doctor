@@ -1,0 +1,14 @@
+{
+  "name": "chatgpt-codex-doctor",
+  "version": "0.1.0",
+  "description": "Read-only ChatGPT and Codex diagnostics, plan guidance and stdio MCP tools · 遇见明天 AI / Meet Tomorrow AI",
+  "author": "遇见明天 AI / Meet Tomorrow AI",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "chatgpt-codex-doctor": "./bin/doctor.mjs" },
+  "mcpName": "io.github.alicehore91-glitch/chatgpt-codex-doctor",
+  "files": ["bin", "core", "adapters", "skills", "README.zh-CN.md", "SECURITY.md", "server.json", "smithery.yaml", "glama.json"],
+  "scripts": { "test": "node --test" },
+  "keywords": ["chatgpt", "codex", "mcp", "mcp-server", "agent-skill", "diagnostics", "遇见明天 AI", "Meet Tomorrow AI", "网络检测", "报错诊断"]
+}

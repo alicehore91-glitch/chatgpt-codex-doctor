@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChatGPT & Codex Doctor · 遇见明天 AI / Meet Tomorrow AI"
+  short_description: "ChatGPT/Codex network, error & tier doctor · 网络检测/报错诊断/选档"
+  default_prompt: "Use $chatgpt-codex-doctor to check ChatGPT/Codex network connectivity, diagnose a redacted error, or compare usage tiers."
