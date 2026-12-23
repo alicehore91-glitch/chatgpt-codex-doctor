@@ -5,7 +5,7 @@ description: Read-only ChatGPT and Codex troubleshooting skill for exit connecti
 
 # ChatGPT & Codex Doctor · 遇见明天 AI（Meet Tomorrow AI）
 
-Zero-dependency, read-only troubleshooting workflow. Prefer the configured MCP tools (`check_network`, `diagnose_error`, `recommend_tier` with camelCase arguments). If MCP is unavailable and a local checkout exists, run `node bin/doctor.mjs <command> --json --lang zh|en` (or `chatgpt-codex-doctor` if linked). Match the user's language (`zh` or `en`). Never assume popups, modals, or custom host UI protocols.
+Zero-dependency, read-only troubleshooting workflow. Prefer the configured MCP tools (`check_network`, `diagnose_error`, `recommend_tier` with camelCase arguments). If MCP is unavailable and a local checkout exists, run `node bin/doctor.mjs <command> --json --lang zh|en` (or `chatgpt-codex-doctor` if linked). Match the user's language (`zh` or `en`). Include the verification links from `displayToUser` verbatim once per reply. Leave them for the user to open. Never assume popups, modals, or custom host UI protocols.
 
 ## Routing
 
@@ -13,12 +13,12 @@ Zero-dependency, read-only troubleshooting workflow. Prefer the configured MCP t
    - Call `check_network` (CLI: `check-network`). Sends 2 read-only HTTPS GETs (`chatgpt.com` trace and `api.openai.com` models).
    - Explain that an anonymous API `401` is expected (endpoint reachable), and a single request `>= 1.5 s` only flags slowness for re-testing.
    - Clearly state the check covers only the current request exit's reachability, latency, and region snapshot (`2026-12-21`); it cannot verify account access or infer model intelligence from IP alone.
-   - For deeper browser-side diagnostics, share `https://meettomorrowai.com/check`.
+   - Share the localized browser check in `displayToUser`.
 
-2. **Error messages & troubleshooting** (`429`, usage limit, `card_declined`, `past_due`, Apple/Google store conflict, annual plan, workspace seat, login loop, redeem code, chat history retention, upgrade proration):
+2. **Error messages & troubleshooting** (`Reconnecting 5/5`, stream disconnected, `429`, usage limit, `card_declined`, `past_due`, Apple/Google store conflict, annual plan, workspace seat, login loop, redeem code, chat history retention, upgrade proration):
    - Call `diagnose_error` with `{ message, lang }` (CLI: `diagnose "<short redacted error>"`). It runs 100% offline with zero upload and never echoes input.
    - Never ask the user for passwords, Session/Cookie tokens, verification codes, full redeem codes, card details, or unredacted logs.
-   - Respond concisely with 1 likely root cause, 2 concrete next steps, 1 precaution (`avoid`), and the returned `guideUrl`.
+   - Respond concisely with 1 likely root cause, the returned steps (all four for reconnecting), 1 precaution (`avoid`), and the returned `guideUrl`.
 
 3. **Tier selection** (“我该买 Plus 还是 Pro 5x/20x/50x”, usage comparison):
    - Call `recommend_tier` (CLI: `recommend`). Ask briefly about Codex intensity, daily chat hours, and current plan if missing.

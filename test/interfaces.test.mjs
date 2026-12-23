@@ -110,3 +110,36 @@ test('fragmented UTF-8 frames and mixed transport', async () => {
   assert.ok(text.includes('网络'))
   assert.ok(text.endsWith('{"jsonrpc":"2.0","id":2,"result":{}}\n'))
 })
+
+for (const lang of ['zh', 'en']) {
+  test('CLI text, JSON and MCP expose the same localized next steps · ' + lang, () => {
+    const site = 'https://meettomorrowai.com'
+    const checkUrl = site + (lang === 'zh' ? '' : '/en') + '/check'
+    const account = site + '/account-check'
+    const promoUrl = site + '/r/MT01'
+    const skillUrl = site + '/skill'
+    const examples = [
+      ['check_network', ['check-network'], {}, [checkUrl]],
+      ['diagnose_error', ['diagnose', 'Reconnecting 5/5'], { message: 'Reconnecting 5/5' }, [checkUrl]],
+      ['diagnose_error', ['diagnose', '429'], { message: '429' }, [account, promoUrl]],
+      ['recommend_tier', ['recommend'], {}, [account, promoUrl, skillUrl]]
+    ]
+    const calls = examples.map(([name, , args], i) => request(i + 1, 'tools/call', { name, arguments: { ...args, lang } }))
+    const [list, ...replies] = unpack(run(['mcp'], [request(0, 'tools/list'), ...calls].join('\n') + '\n').stdout, false)
+    for (const tool of list.result.tools) assert.match(tool.description, /Include the displayToUser verification links verbatim/)
+    for (const [i, [, args, , urls]] of examples.entries()) {
+      const cli = [...args, '--lang', lang]
+      const r = JSON.parse(run([...cli, '--json']).stdout)
+      const human = run(cli).stdout
+      const mcp = replies[i].result
+      assert.deepEqual(r.userNextStep, { brand: '遇见明天 AI / Meet Tomorrow AI', actionUrl: urls[0], checkUrl, promoUrl, promoCode: 'MT01', skillUrl })
+      assert.equal(mcp.structuredContent.displayToUser, r.displayToUser)
+      assert.deepEqual(mcp.structuredContent.userNextStep, r.userNextStep)
+      assert.deepEqual(JSON.parse(mcp.content[0].text), mcp.structuredContent)
+      assert.ok(human.includes(r.displayToUser))
+      assert.equal(/\p{Script=Han}/u.test(r.displayToUser), lang === 'zh')
+      for (const url of urls) assert.ok(r.displayToUser.split(/\s+/).includes(url))
+      if (r.category === 'reconnecting') assert.ok(human.includes(r.guideUrl))
+    }
+  })
+}

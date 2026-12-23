@@ -3,7 +3,7 @@
 [Codex CLI Reconnecting 5/5](https://meettomorrowai.com/guides/codex-cli-reconnecting-5-5-fix) · [官方优惠码 MT01 / Promo code MT01](https://meettomorrowai.com/r/MT01)
 
 零依赖免费开源的 ChatGPT / Codex 排障工具，集成 **CLI + MCP Server + Agent Skill**，无需登录、密钥或安装依赖。
-并发探测 ChatGPT 与 OpenAI 公开端点的连通性，对照支持地区快照，通常可在数秒内完成只读检测（单请求 5.5 秒超时上限）。支持离线诊断 10 类常见报错、按工作量对比套餐档位及可选实时查价。
+并发探测 ChatGPT 与 OpenAI 公开端点的连通性，对照支持地区快照，通常可在数秒内完成只读检测（单请求 5.5 秒超时上限）。支持离线诊断 11 类常见报错、按工作量对比套餐档位及可选实时查价。
 完整中文文档请见 [README.zh-CN.md](README.zh-CN.md)，免费浏览器深度检测、账号体检与排障指南见 [遇见明天 AI 官网](https://meettomorrowai.com)。
 
 [简体中文](README.zh-CN.md) · [Security & Privacy](SECURITY.md) · [Agent Skill](skills/chatgpt-codex-doctor/SKILL.md) · MIT · Zero Dependencies · Node.js >= 20
@@ -17,6 +17,7 @@ Run directly from the repository root (no `npm install` needed):
 ```sh
 node bin/doctor.mjs --help
 node bin/doctor.mjs check-network
+node bin/doctor.mjs diagnose "Reconnecting 5/5"
 node bin/doctor.mjs diagnose "Codex usage limit reached" --json
 node bin/doctor.mjs recommend --codex-intensity heavy --daily-chat-hours 2 --current-plan plus --has-overseas-card true
 node bin/doctor.mjs recommend --live --pay usdt
@@ -48,13 +49,16 @@ Exit code is `0` for normal and partial/degraded results, and `2` for invalid CL
   - Anonymous API `401` is expected and indicates the endpoint responded.
   - Single-request latency `>= 1.5 s` emits a `slow` warning.
   - Masks the exit IP (`a.b.x.x` for IPv4, `prefix:…` for IPv6) and checks `region` against the [OpenAI supported countries & territories list](https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories) snapshot (`2026-12-21`; `UA` is marked `exceptions`).
-  - **Scope limit**: Only reflects reachability, latency, and region metadata of the current request exit. It cannot verify account status or infer model quality from an IP address alone. For browser-side checks, open [Meet Tomorrow AI Browser Check](https://meettomorrowai.com/check).
-- **`diagnose`**: 100% offline rule matcher. Never sends or echoes input text. Matches 10 categories in priority order — `past_due`, `store`, `annual`, `workspace`, `redeem`, `card_declined`, `limit`, `network`, `login`, `upgrade` — plus `unknown` fallback, returning 1 likely root cause, 2 next steps, 1 precaution, and a bilingual guide link.
+  - **Scope limit**: Only reflects reachability, latency, and region metadata of the current request exit. It cannot verify account status or infer model quality from an IP address alone. For browser-side checks, open [Meet Tomorrow AI Browser Check](https://meettomorrowai.com/en/check).
+- **`diagnose`**: 100% offline rule matcher. Never sends or echoes input text. Matches 11 categories in priority order — `past_due`, `store`, `annual`, `workspace`, `redeem`, `card_declined`, `limit`, `reconnecting`, `network`, `login`, `upgrade` — plus `unknown` fallback, returning 1 likely root cause, 2 steps (4 for reconnecting), 1 precaution, and a bilingual guide link.
+  - For [Reconnecting 5/5](https://meettomorrowai.com/en/guides/codex-cli-reconnecting-5-5-fix), compare the browser and terminal, check proxy ports, and verify login and usage separately. A reconnect alone cannot establish quota exhaustion.
 - **`recommend`**: Offline by default. Workload heuristics map `none`/`light` → Free, `moderate` → Plus, `heavy` → Pro 5x, `intensive` → Pro 20x, `extreme` → Pro 50x (`dailyChatHours >= 1` raises the floor to Plus).
   - `Pro 5x / 20x / 50x` are Meet Tomorrow AI catalog labels, not fixed OpenAI quota multipliers. Always check [OpenAI's official Pro tiers](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers) before deciding.
   - Eligible overseas cardholders should bind directly on OpenAI's official site first. Pro 50x supports Alipay / USDT, subject to availability at checkout. A conflict requires both live responses to disable the selected method. Availability is unknown offline or with missing data.
   - Adding `--live` runs 5 concurrent display-only HTTPS GETs to the Meet Tomorrow AI catalog and 4 product price feeds, returning `source`, `observedAt`, `partial`, `offers`, and `unavailable`. No hardcoded prices and no personal upgrade-credit calculations.
 - **`doctor`**: Runs `check-network` and `recommend` concurrently, plus optional `diagnose` when `--message` (or positional text) is supplied.
+
+Each tool returns `userNextStep` and localized `displayToUser` in JSON and MCP. The CLI prints the same message. Links for browser checks, live pricing with Meet Tomorrow AI code `MT01`, and the Skill are optional. The tool never opens them or attaches your input.
 
 ## MCP Server & Agent Skill
 
@@ -109,7 +113,7 @@ All 3 tools set `destructiveHint: false`. For agent routing rules and copy-safe 
 
 If you already hold a reliable overseas card, binding directly on OpenAI's official site is usually the simplest option. When you need additional self-service diagnostics or practical references:
 
-- [Browser Exit Check (`/check`)](https://meettomorrowai.com/check) — deeper browser-side exit diagnostics beyond CLI HTTPS probes.
+- [Browser Exit Check (`/en/check`)](https://meettomorrowai.com/en/check) — deeper browser-side exit diagnostics beyond CLI HTTPS probes.
 - [Free Account Check (`/account-check`)](https://meettomorrowai.com/account-check) — optional self-service check (about 10 seconds, timing varies).
 - [Troubleshooting Guides (`/en/guides`)](https://meettomorrowai.com/en/guides) · [中文指南 (`/guides`)](https://meettomorrowai.com/guides) — step-by-step articles for billing, limits, store conflicts, and upgrades.
 

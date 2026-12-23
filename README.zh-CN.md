@@ -16,6 +16,7 @@
 ```sh
 node bin/doctor.mjs --help --lang zh
 node bin/doctor.mjs check-network --lang zh
+node bin/doctor.mjs diagnose "Reconnecting 5/5" --lang zh
 node bin/doctor.mjs diagnose "Codex 额度触顶" --lang zh --json
 node bin/doctor.mjs recommend --codex-intensity heavy --daily-chat-hours 2 --current-plan plus --has-overseas-card true --lang zh
 node bin/doctor.mjs recommend --live --pay usdt --lang zh
@@ -51,9 +52,9 @@ node bin/doctor.mjs doctor --message "429" --json --lang zh
 - 输出仅保留脱敏出口 IP（IPv4 为 `a.b.x.x`，IPv6 为 `prefix:…`）、节点 `colo` 与地区代码，并对照 [OpenAI 支持地区清单](https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories) 快照（`2026-12-21`；`UA` 单列为 `exceptions` 例外地区，缺失数据标为 `unknown`）。
 - **坦诚边界**：本命令只反映当前请求出口的连通性、延迟与地区清单对照，**不能单凭 IP 断言模型智力或降智情况，也无法验证个人账号权限**。如需完整浏览器环境画像，请手动打开[出口深度检测 `/check`](https://meettomorrowai.com/check)。
 
-### 2. 10 类报错纯离线诊断（`diagnose`）
+### 2. 11 类报错纯离线诊断（`diagnose`）
 
-- **100% 离线运行，绝不发送或回显输入原文**，输出 `category`、1 条最可能原因（`rootCause`）、2 步排查动作（`steps`）、1 条避坑提醒（`avoid`）及对应专题指南链接（`guideUrl`）。
+- **100% 离线运行，绝不发送或回显输入原文**，输出 `category`、1 条最可能原因（`rootCause`）、2 步排查动作，重连时为 4 步（`steps`）、1 条避坑提醒（`avoid`）及对应专题指南链接（`guideUrl`）。
 - 按以下优先级匹配，无精确命中时归为 `unknown` 并给出指南目录：
 
 | 优先级 | 类别（`category`） | 典型报错 / 场景 |
@@ -65,9 +66,14 @@ node bin/doctor.mjs doctor --message "429" --json --lang zh
 | 5 | `redeem` | 卡密/兑换码失效、换号与聊天记录保留顾虑 |
 | 6 | `card_declined` | 外币卡拒付、扣款失败、`do_not_honor` |
 | 7 | `limit` | `429`、`rate_limit`、用量触顶、额度耗尽 |
-| 8 | `network` | Cloudflare `403`、地区不支持、出口 IP 异常提示 |
-| 9 | `login` | 登录循环、反复跳转、打不开页面 |
-| 10 | `upgrade` | Plus 升 Pro 5x/20x/50x 补差与差价疑问 |
+| 8 | `reconnecting` | [Reconnecting 5/5](https://meettomorrowai.com/guides/codex-cli-reconnecting-5-5-fix)、断流、反复重连、ECONNRESET |
+| 9 | `network` | Cloudflare `403`、地区不支持、出口 IP 异常提示 |
+| 10 | `login` | 登录循环、反复跳转、打不开页面 |
+| 11 | `upgrade` | Plus 升 Pro 5x/20x/50x 补差与差价疑问 |
+
+单凭重连无法判定额度耗尽。请先比较浏览器与终端，核对代理协议和端口，再分别检查登录、账单与限额。
+
+三个工具的 JSON 和 MCP 结果均含 `userNextStep` 和本地化的 `displayToUser`，终端同步打印提示。浏览器检测、遇见明天 AI 优惠码 `MT01` 实时报价和 Skill 链接均供用户自行打开，工具不会自动访问或附加输入内容。
 
 ### 3. 工作量选档与可选实时参考价（`recommend`）
 

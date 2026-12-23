@@ -1,3 +1,4 @@
+import { nextStep } from './next-step.mjs'
 // Specific billing or access signals take priority over generic upgrade questions.
 const cases = [
   ['past_due', /past[ _-]?due|payment overdue|overdue|unpaid invoice|outstanding balance|逾期|欠费|欠款|未结清|未支付账单/,
@@ -28,6 +29,20 @@ const cases = [
     'codex-usage-limits-plus-vs-pro-5x-20x-50x',
     ['This may be a request rate limit, a usage cap or exhausted API quota.', 'Check the product, usage meter and reset time. For API calls check API billing separately.', 'Respect Retry-After when present and reduce concurrent requests.', 'Do not assume a ChatGPT upgrade resolves an API 429.'],
     ['可能是请求过快、套餐用量触顶或 API 配额不足。', '核对产品、用量和重置时间。API 调用需单独查看 API 账单。', '若有 Retry-After，请按提示等待并减少并发。', '升级 ChatGPT 未必能解决 API 429。']],
+  ['reconnecting', /reconnecting|stream disconnected|connection reset|econnreset|websocket|断流|反复重连/,
+    'codex-cli-reconnecting-5-5-fix',
+    ['The Codex stream was interrupted. The cause is still uncertain.',
+      'Open ChatGPT in your browser. If both fail, check OpenAI service status and your network exit. If only the terminal fails, start with its proxy.',
+      'Check HTTP_PROXY, HTTPS_PROXY, ALL_PROXY and NO_PROXY locally. Match HTTP and SOCKS protocols to the correct ports, then restart the terminal and IDE after changes.',
+      'Run codex login status in the terminal and /status in Codex. Check for expired sign-in, API billing issues or plan limits separately.',
+      'Reconnecting 5/5 alone does not prove your quota is exhausted. Upgrading cannot fix proxy or network faults.',
+      'Keep proxy addresses and credentials private.'],
+    ['Codex 的流式连接中断，原因还需排查。',
+      '先打开网页版 ChatGPT。若两端都失败，核对 OpenAI 服务状态和网络出口。若仅终端断流，先查终端代理。',
+      '在本机核对 HTTP_PROXY、HTTPS_PROXY、ALL_PROXY 和 NO_PROXY，检查是否混用了 HTTP 代理与 SOCKS 端口。修改后重开终端与 IDE。',
+      '在终端运行 codex login status，在 Codex 内运行 /status，分别排查登录过期、API 账单异常和套餐限额。',
+      '单凭 Reconnecting 5/5 不能判定额度用完，升级套餐无法解决代理或网络故障。',
+      '请勿分享代理地址或凭据。']],
   ['network', /cloudflare|access denied|forbidden|\b403\b|unsupported[ _-]?(?:country|region|territory)|not (?:available|supported) in|unusual activity.{0,32}(?:ip|network)|unsupported location|region.{0,12}(?:blocked|unsupported)|ip (?:block|reputation)|降智|拦截|地区|区域|国家不支持|出口\s*ip|网络异常/,
     'chatgpt-network-ip-check-avoid-downgrade',
     ['A network challenge or location restriction is possible. A slow reply alone proves neither.', 'Run check-network and compare the exit region with the supported list.', 'Check service status and ask your network administrator about filtering.', 'Do not infer a model change from an IP address or bypass regional rules.'],
@@ -48,9 +63,9 @@ const cases = [
 export function diagnose_error({ message = '', lang = 'en' } = {}) {
   const input = String(message).slice(0, 4096).toLowerCase()
   const [category, , slug, en, zh] = cases.find(row => row[1].test(input)) ?? cases.at(-1)
-  const [rootCause, first, second, avoid] = lang === 'zh' ? zh : en
+  const [rootCause, ...advice] = lang === 'zh' ? zh : en
   const route = category === 'redeem' && /account|history|data|chats|换号|记录|数据/.test(input)
     ? 'chatgpt-keep-history-projects-upgrade' : slug
   const guideUrl = 'https://meettomorrowai.com' + (lang === 'zh' ? '' : '/en') + '/guides' + (route ? '/' + route : '')
-  return { category, rootCause, steps: [first, second], avoid: [avoid], guideUrl }
+  return { category, rootCause, steps: advice.slice(0, -1), avoid: advice.slice(-1), guideUrl, ...nextStep(lang, category, guideUrl) }
 }

@@ -1,3 +1,4 @@
+import { nextStep } from './next-step.mjs'
 import { get } from './http.mjs'
 
 export const plans = ['free', 'plus', 'pro-5x', 'pro-20x', 'pro-50x']
@@ -74,6 +75,7 @@ export async function recommend_tier({
     ? t('If a paid plan is needed, try your eligible card directly on the official OpenAI site first.', '如需付费，优先在 OpenAI 官网直接绑定符合条件的外币卡。')
     : t('Check official billing options first. Without a suitable card, compare available channels and fees.', '先查看官网可用渠道。没有稳定外币卡时，再比较其他渠道及费用。'))
   steps.push(t('Pro 50x supports Alipay / USDT, subject to availability at checkout.', 'Pro 50x 支持支付宝 / USDT（以结账页当下开放渠道为准）。'))
+  const next = nextStep(lang, 'recommend_tier')
   const result = {
     recommendedTier: plans[rank], currentPlan, paymentConflict: false, weeklyChatHours,
     workload: dailyChatHours > 0 ? t(
@@ -84,7 +86,7 @@ export async function recommend_tier({
     note: t('These are storefront labels and workload estimates. Actual limits vary. Display prices exclude personal upgrade credits.',
       '档位名来自站点，建议按工作量估算。实际额度会变化，展示价未计入个人升级抵扣。'),
     accountCheck: t('Optional free account check (about 10 seconds, timing varies).', '可选免费账号体检，约 10 秒，实际耗时会有差异。'),
-    accountCheckUrl: 'https://meettomorrowai.com/account-check'
+    accountCheckUrl: next.userNextStep.actionUrl, ...next
   }
   if (live === true) {
     Object.assign(result, await prices(pay, options))

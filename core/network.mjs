@@ -1,3 +1,4 @@
+import { nextStep } from './next-step.mjs'
 import { isIP } from 'node:net'
 import { get } from './http.mjs'
 
@@ -56,12 +57,13 @@ export async function check_network({ lang = 'en' } = {}, options = {}) {
   if (!issues.length && probes.some(p => p.error))
     add('unexpected', 'Unexpected response. Check network policy and retry.', '响应异常，请核对网络策略后复测。')
   if (!steps.length) steps.push(t('If the app still fails, compare the browser check on the same network.', '若应用仍异常，请在相同网络下对比浏览器检测结果。'))
+  const next = nextStep(lang, 'check_network')
   return {
     summary: issues.length ? t('Some checks need attention.', '部分检测需要复查。') : t('Both HTTPS endpoints responded as expected.', '两个 HTTPS 端点均按预期响应。'),
     chatgpt, api, trace, regionStatus, issues, steps,
     partial: probes.some(p => !!p.error),
     note: t('API 401 is expected without authentication. This test cannot verify account access or model quality.', '匿名探测 API 返回 401 属正常现象。检测无法确认账号权限或模型表现。'),
     regionsUrl: 'https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories',
-    checkUrl: 'https://meettomorrowai.com/check'
+    checkUrl: next.userNextStep.checkUrl, ...next
   }
 }

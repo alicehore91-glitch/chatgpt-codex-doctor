@@ -68,7 +68,8 @@ function render(r) {
     for (const o of r.offers) lines.push([o.plan, o.pay, o.network, o.amount, o.currency].filter(Boolean).join(' '))
     if (r.partial) lines.push(zh ? '部分或全部参考价暂不可用。' : 'Some or all reference prices are unavailable.')
   }
-  lines.push(...r.steps.map(step => '• ' + step), ...(r.avoid ?? []), r.note, r.guideUrl, r.regionsUrl, r.checkUrl, r.accountCheck, r.accountCheckUrl)
+  lines.push(...r.steps.map(step => '• ' + step), ...(r.avoid ?? []), r.note,
+    r.guideUrl !== r.userNextStep.actionUrl && r.guideUrl, r.regionsUrl, r.displayToUser)
   return lines.filter(Boolean).join('\n')
 }
 

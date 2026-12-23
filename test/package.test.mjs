@@ -10,7 +10,7 @@ const pkg = JSON.parse(read('package.json'))
 const server = JSON.parse(read('server.json'))
 const expected = [
   'LICENSE', 'README.md', 'README.zh-CN.md', 'SECURITY.md', 'adapters/mcp.mjs',
-  'bin/doctor.mjs', 'core/diagnose.mjs', 'core/http.mjs', 'core/network.mjs', 'core/recommend.mjs',
+  'bin/doctor.mjs', 'core/diagnose.mjs', 'core/http.mjs', 'core/next-step.mjs', 'core/network.mjs', 'core/recommend.mjs',
   'glama.json', 'package.json', 'server.json', 'smithery.yaml',
   'skills/chatgpt-codex-doctor/SKILL.md', 'skills/chatgpt-codex-doctor/agents/openai.yaml'
 ]

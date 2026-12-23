@@ -238,3 +238,38 @@ for (const pay of ['alipay', 'usdt']) {
     }
   })
 }
+
+test('reconnecting matches interrupted streams without displacing billing, store or limit signals', () => {
+  for (const message of ['Reconnecting 5/5', 'reconnecting 2/12', 'RECONNECTING', 'stream disconnected',
+    'connection reset', 'ECONNRESET', 'WebSocket closed', '断流', '反复重连'])
+    assert.equal(diagnose_error({ message }).category, 'reconnecting', message)
+  for (const [signal, category] of [['429', 'limit'], ['past_due', 'past_due'], ['App Store', 'store'], ['card_declined', 'card_declined']])
+    assert.equal(diagnose_error({ message: 'Reconnecting 5/5 ' + signal }).category, category)
+})
+
+for (const lang of ['zh', 'en']) {
+  test('four reconnecting checks and localized guide · ' + lang, () => {
+    const r = diagnose_error({ lang, message: 'Reconnecting 5/5 private-marker' })
+    assert.equal(r.guideUrl, 'https://meettomorrowai.com' + (lang === 'zh' ? '' : '/en') + '/guides/codex-cli-reconnecting-5-5-fix')
+    assert.equal(r.steps.length, 4)
+    assert.match(r.steps[0], lang === 'zh' ? /网页版 ChatGPT/ : /ChatGPT in your browser/)
+    for (const item of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'SOCKS', 'IDE']) assert.ok(r.steps[1].includes(item))
+    assert.match(r.steps[2], /codex login status.*\/status.*API/)
+    assert.match(r.steps[3], lang === 'zh' ? /不能判定额度用完.*无法解决代理或网络故障/ : /does not prove.*quota.*cannot fix proxy or network/)
+    assert.doesNotMatch(JSON.stringify(r), /private-marker/)
+  })
+
+  test('verification links are relevant to the diagnosis · ' + lang, () => {
+    for (const message of ['429', 'upgrade', 'redeem', 'card_declined', 'past_due', 'App Store', 'annual']) {
+      const r = diagnose_error({ message, lang })
+      assert.equal(r.userNextStep.actionUrl, 'https://meettomorrowai.com/account-check')
+      for (const url of [r.userNextStep.actionUrl, r.userNextStep.promoUrl]) assert.ok(r.displayToUser.includes(url))
+      assert.match(r.displayToUser, /10 .*MT01/s)
+    }
+    for (const message of ['403', '断流', 'login loop', 'workspace', 'unrecognized']) {
+      const r = diagnose_error({ message, lang })
+      assert.ok(r.displayToUser.includes(['network', 'reconnecting'].includes(r.category) ? r.userNextStep.checkUrl : r.guideUrl))
+      assert.doesNotMatch(r.displayToUser, /MT01|account-check/)
+    }
+  })
+}
