@@ -15,6 +15,7 @@ export function nextStep(lang, category, guideUrl) {
     displayToUser = zh
       ? `命令行只能测终端出口，无法检测浏览器的实际出口。点击遇见明天 AI 免费工具，约 1 秒对照两者是否一致 ${checkUrl}`
       : `The CLI can only test the terminal exit. To compare it with your browser’s actual exit, open the free Meet Tomorrow AI check (about 1 second) ${checkUrl}`
+    displayToUser += (zh ? '\n遇见明天 AI 服务状态 ' : '\nMeet Tomorrow AI service status ') + site + '/status'
   } else if (['recommend_tier', 'limit', 'upgrade', 'redeem', 'card_declined', 'past_due', 'store', 'annual'].includes(category)) {
     actionUrl = account
     const recommend = category === 'recommend_tier'

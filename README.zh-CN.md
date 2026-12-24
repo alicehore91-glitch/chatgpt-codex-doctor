@@ -62,16 +62,23 @@ node bin/doctor.mjs doctor --message "429" --json --lang zh
 | 1 | `past_due` | `past_due`、账单逾期、未结清欠费 |
 | 2 | `store` | Apple App Store / Google Play 内购与网页订阅冲突 |
 | 3 | `annual` | 年付 / 长周期订阅变更或生效日问题 |
+| 3a | `limit` | 明确限流或触顶报错，如 `429`、`rate_limit`、`weekly_limit_reached`、`limit_exceeded`，即使同时提到组织也优先匹配 |
 | 4 | `workspace` | Team / Business / Enterprise 席位与组织权限限制 |
 | 5 | `redeem` | 卡密/兑换码失效、换号与聊天记录保留顾虑 |
 | 6 | `card_declined` | 外币卡拒付、扣款失败、`do_not_honor` |
-| 7 | `limit` | `429`、`rate_limit`、用量触顶、额度耗尽 |
+| 7 | `limit` | `usage_limit`、用量触顶、额度耗尽 |
+| 7a | `login` | Codex 本机登录回调失败 |
 | 8 | `reconnecting` | [Reconnecting 5/5](https://meettomorrowai.com/guides/codex-cli-reconnecting-5-5-fix)、断流、反复重连、ECONNRESET |
 | 9 | `network` | Cloudflare `403`、地区不支持、出口 IP 异常提示 |
 | 10 | `login` | 登录循环、反复跳转、打不开页面 |
 | 11 | `upgrade` | Plus 升 Pro 5x/20x/50x 补差与差价疑问 |
 
-单凭重连无法判定额度耗尽。请先比较浏览器与终端，核对代理协议和端口，再分别检查登录、账单与限额。
+若同一条日志出现 `429` 或 `usage limit`，优先检查请求频率、用量重置时间和 API 账单。单凭重连不能判断额度用完。
+
+- **Reconnecting 5/5**　先核对代理端口与旧中转 `base_url`。只对自定义提供方，备份 `~/.codex/config.toml`，在已有 `[model_providers.<id>]` 段内（用实际 ID，勿写在顶层）设置 `supports_websockets = false`，保留 `wire_api = "responses"`，重启后测试 HTTP/SSE。无效则还原。
+- **codex login 卡在 localhost:1455**　保留原值，把 `localhost,127.0.0.1,::1` 追加到 `no_proxy`，重开终端再试。允许设备登录时可改用 `codex login --device-auth`，不要分享回调链接或验证码。
+
+[遇见明天 AI / Meet Tomorrow AI 服务状态](https://meettomorrowai.com/status)
 
 三个工具的 JSON 和 MCP 结果均含 `userNextStep` 和本地化的 `displayToUser`，终端同步打印提示。浏览器检测、遇见明天 AI 优惠码 `MT01` 实时报价和 Skill 链接均供用户自行打开，工具不会自动访问或附加输入内容。
 

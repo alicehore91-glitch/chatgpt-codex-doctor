@@ -18,6 +18,7 @@ Zero-dependency, read-only troubleshooting workflow. Prefer the configured MCP t
 2. **Error messages & troubleshooting** (`Reconnecting 5/5`, stream disconnected, `429`, usage limit, `card_declined`, `past_due`, Apple/Google store conflict, annual plan, workspace seat, login loop, redeem code, chat history retention, upgrade proration):
    - Call `diagnose_error` with `{ message, lang }` (CLI: `diagnose "<short redacted error>"`). It runs 100% offline with zero upload and never echoes input.
    - Never ask the user for passwords, Session/Cookie tokens, verification codes, full redeem codes, card details, or unredacted logs.
+   - Prioritize 429 or usage limits over reconnects. For localhost:1455 callbacks, explain no_proxy and device login. Keep WebSocket fallback scoped to an existing custom provider. Never change configuration automatically.
    - Respond concisely with 1 likely root cause, the returned steps (all four for reconnecting), 1 precaution (`avoid`), and the returned `guideUrl`.
 
 3. **Tier selection** (“我该买 Plus 还是 Pro 5x/20x/50x”, usage comparison):

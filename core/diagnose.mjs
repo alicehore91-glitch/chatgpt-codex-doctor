@@ -1,5 +1,11 @@
 import { nextStep } from './next-step.mjs'
 // Specific billing or access signals take priority over generic upgrade questions.
+const limitAdvice = [
+  'codex-usage-limits-plus-vs-pro-5x-20x-50x',
+  ['This may be a request rate limit, a usage cap or exhausted API quota.', 'Check the product, usage meter and reset time. For API calls check API billing separately.', 'Respect Retry-After when present and reduce concurrent requests.', 'Do not assume a ChatGPT upgrade resolves an API 429.'],
+  ['可能是请求过快、套餐用量触顶或 API 配额不足。', '核对产品、用量和重置时间。API 调用需单独查看 API 账单。', '若有 Retry-After，请按提示等待并减少并发。', '升级 ChatGPT 未必能解决 API 429。']
+]
+
 const cases = [
   ['past_due', /past[ _-]?due|payment overdue|overdue|unpaid invoice|outstanding balance|逾期|欠费|欠款|未结清|未支付账单/,
     'chatgpt-payment-failed-past-due-fix',
@@ -13,6 +19,8 @@ const cases = [
     'chatgpt-plus-upgrade-pro-prorated',
     ['An existing billing term can affect when a change takes effect.', 'Check the billing cycle and renewal date with the original provider.', 'Confirm the effective date and any credit before changing plans.', 'Do not assume monthly terms apply or unused time is refundable.'],
     ['现有订阅周期可能影响变更生效时间。', '向原渠道核对计费周期与续订日期。', '变更前确认生效日及剩余时长能否抵扣。', '别直接套用月付规则，也别预设可退剩余费用。']],
+  // Rate-limit errors often name the organization that owns the quota.
+  ['limit', /(?<![a-z0-9])429(?![a-z0-9])|rate[\s_-]*limit|too[\s_-]+many[\s_-]+requests|limit[\s_-]+(?:reached|exceeded)/, ...limitAdvice],
   ['workspace', /\b(team|enterprise|business|workspace|seats?|organization|organisation)\b|席位|组织|团队|企业版|工作区/,
     '',
     ['Workspace access may depend on assigned seats and admin policies.', 'Verify the active workspace and membership.', 'Ask an admin to check the assigned seat and feature permissions.', 'A personal plan may not change workspace permissions.'],
@@ -25,21 +33,29 @@ const cases = [
     'chatgpt-payment-declined-alipay-usdt',
     ['The issuer or payment processor may have declined the transaction.', 'Verify billing details and supported locations privately with the provider.', 'Ask the issuer about online recurring payments and authorization.', 'Avoid repeated retries or sending card details to support chats.'],
     ['发卡行或支付渠道可能拒绝了交易。', '在原渠道自行核对账单资料和受支持地区。', '向发卡行确认线上订阅扣款权限及授权情况。', '避免连续重试，不要在聊天中发送卡片信息。']],
-  ['limit', /\b429\b|rate[ _-]?limit|usage[ _-]?(?:cap|limit)|reached (?:your |the )?(?:weekly |daily )?limit|too many requests|quota|limit (?:reached|exceeded)|out of credits|额度|用量|触顶|上限|限流|次数用完|请求过多/,
-    'codex-usage-limits-plus-vs-pro-5x-20x-50x',
-    ['This may be a request rate limit, a usage cap or exhausted API quota.', 'Check the product, usage meter and reset time. For API calls check API billing separately.', 'Respect Retry-After when present and reduce concurrent requests.', 'Do not assume a ChatGPT upgrade resolves an API 429.'],
-    ['可能是请求过快、套餐用量触顶或 API 配额不足。', '核对产品、用量和重置时间。API 调用需单独查看 API 账单。', '若有 Retry-After，请按提示等待并减少并发。', '升级 ChatGPT 未必能解决 API 429。']],
+  ['limit', /usage[\s_-]*(?:cap|limit)|reached[\s_-]+(?:(?:your|the)[\s_-]+)?(?:(?:weekly|daily)[\s_-]+)?limit|quota|out[\s_-]+of[\s_-]+credits|额度|用量|触顶|上限|限流|次数用完|请求过多/, ...limitAdvice],
+  // Preserve the login category but give loopback failures specific advice.
+  ['login', /(?:localhost|127\.0\.0\.1|\[::1\]):1455\b|codex login.{0,50}(?:callback|回调)/,
+    'codex-cli-reconnecting-5-5-fix',
+    ['A proxy or remote shell may prevent the browser reaching the localhost:1455 login callback.',
+      'Append localhost,127.0.0.1,::1 to no_proxy without dropping existing entries. Restart the terminal and retry codex login on the browser machine.',
+      'If device login is enabled, try codex login --device-auth and approve only your own request on the official page.',
+      'Never share callback URLs or sign-in codes.'],
+    ['代理或远程终端可能让浏览器无法访问 localhost:1455 登录回调。',
+      '保留原有条目，把 localhost,127.0.0.1,::1 追加到 no_proxy，重开终端，在浏览器所在电脑重试 codex login。',
+      '已启用设备登录时可用 codex login --device-auth，仅在官方页面确认本人发起的请求。',
+      '不要分享回调链接或登录验证码。']],
   ['reconnecting', /reconnecting|stream disconnected|connection reset|econnreset|websocket|断流|反复重连/,
     'codex-cli-reconnecting-5-5-fix',
     ['The Codex stream was interrupted. The cause is still uncertain.',
       'Open ChatGPT in your browser. If both fail, check OpenAI service status and your network exit. If only the terminal fails, start with its proxy.',
-      'Check HTTP_PROXY, HTTPS_PROXY, ALL_PROXY and NO_PROXY locally. Match HTTP and SOCKS protocols to the correct ports, then restart the terminal and IDE after changes.',
+      'Check HTTP_PROXY, HTTPS_PROXY, ALL_PROXY and NO_PROXY locally. Match HTTP and SOCKS protocols to the correct ports, and check for a stale relay base_url. If a custom provider drops WebSocket streams, back up ~/.codex/config.toml. In its existing [model_providers.<id>] section only, set supports_websockets = false with wire_api = "responses" for HTTP/SSE. Restart the terminal and IDE. Restore the backup if this fails.',
       'Run codex login status in the terminal and /status in Codex. Check for expired sign-in, API billing issues or plan limits separately.',
       'Reconnecting 5/5 alone does not prove your quota is exhausted. Upgrading cannot fix proxy or network faults.',
       'Keep proxy addresses and credentials private.'],
     ['Codex 的流式连接中断，原因还需排查。',
       '先打开网页版 ChatGPT。若两端都失败，核对 OpenAI 服务状态和网络出口。若仅终端断流，先查终端代理。',
-      '在本机核对 HTTP_PROXY、HTTPS_PROXY、ALL_PROXY 和 NO_PROXY，检查是否混用了 HTTP 代理与 SOCKS 端口。修改后重开终端与 IDE。',
+      '在本机核对 HTTP_PROXY、HTTPS_PROXY、ALL_PROXY 和 NO_PROXY，检查是否混用了 HTTP 代理与 SOCKS 端口。检查中转 base_url 残留。若自定义提供方的 WebSocket 断流，先备份 ~/.codex/config.toml，仅在对应的 [model_providers.<id>] 段内设置 supports_websockets = false 并保留 wire_api = "responses"，回落 HTTP/SSE。重开终端与 IDE，无效则恢复备份。',
       '在终端运行 codex login status，在 Codex 内运行 /status，分别排查登录过期、API 账单异常和套餐限额。',
       '单凭 Reconnecting 5/5 不能判定额度用完，升级套餐无法解决代理或网络故障。',
       '请勿分享代理地址或凭据。']],

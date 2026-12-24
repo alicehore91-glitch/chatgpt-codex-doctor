@@ -273,3 +273,35 @@ for (const lang of ['zh', 'en']) {
     }
   })
 }
+
+test('specific quota signals take priority over stream and login callback text', () => {
+  for (const signal of ['HTTP_429', 'status=429', 'usage_limit', 'usage   limit', '用量上限']) {
+    assert.equal(diagnose_error({message: 'Reconnecting 5/5 localhost:1455 ' + signal}).category, 'limit')
+  }
+  assert.equal(diagnose_error({message: 'Reconnecting after 14290 ms'}).category, 'reconnecting')
+})
+
+for (const lang of ['zh', 'en']) {
+  test('provider fallback and local callback instructions · ' + lang, () => {
+    const stream = diagnose_error({lang, message: 'WebSocket stream disconnected'})
+    for (const key of ['base_url', '~/.codex/config.toml', '[model_providers.<id>]', 'supports_websockets = false', 'wire_api = "responses"', 'HTTP/SSE'])
+      assert.ok(stream.steps.join(' ').includes(key))
+    assert.ok(stream.displayToUser.includes('https://meettomorrowai.com/status'))
+    const login = diagnose_error({lang, message: 'codex login Reconnecting localhost:1455/auth/callback'})
+    assert.equal(login.category, 'login')
+    assert.match(login.steps.join(' '), /localhost,127\.0\.0\.1,::1.*no_proxy.*codex login --device-auth/)
+    assert.doesNotMatch(diagnose_error({lang, message: 'login loop'}).steps.join(' '), /1455|device-auth/)
+  })
+}
+
+for (const signal of ['weekly_limit_reached', 'limit_exceeded']) {
+  test(signal + ' takes priority over reconnecting', () => {
+    assert.equal(diagnose_error({message: 'Reconnecting 5/5 ' + signal}).category, 'limit')
+  })
+}
+
+test('explicit rate limits take priority over organization context', () => {
+  for (const message of ['429 for organization', 'rate limit reached for organization', '429 / rate limit reached for organization'])
+    assert.equal(diagnose_error({message}).category, 'limit', message)
+  assert.equal(diagnose_error({message: 'organization seat required'}).category, 'workspace')
+})
